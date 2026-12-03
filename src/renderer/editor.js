@@ -30,6 +30,8 @@ const state = {
   selectedId: null,
   tool: 'marker',
   color: COLORS[0],
+  hlColor: '#ffcc00', // color del resaltador (independiente del resto)
+  lum: null, // luminancia de la imagen, para elegir cómo resaltar
   size: 2,
   zoom: 'fit', // 'fit' o número (1 = tamaño real en pantalla)
   undo: [],
@@ -159,6 +161,53 @@ function drawBlur(c, o) {
   c.restore();
 }
 
+/** Luminancia promedio (0-255) de una zona de la imagen original. */
+function regionLuma(r) {
+  const L = state.lum;
+  if (!L) return 255;
+  const W = canvas.width;
+  const x0 = Math.max(0, Math.floor(r.x));
+  const y0 = Math.max(0, Math.floor(r.y));
+  const x1 = Math.min(W, Math.ceil(r.x + r.w));
+  const y1 = Math.min(canvas.height, Math.ceil(r.y + r.h));
+  const step = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 2500)));
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y < y1; y += step) {
+    for (let x = x0; x < x1; x += step) {
+      sum += L[y * W + x];
+      n++;
+    }
+  }
+  return n ? sum / n : 255;
+}
+
+function drawHighlight(c, o) {
+  const r = normRect(o);
+  if (r.w < 1 || r.h < 1) return;
+  // Fondo claro: "multiplicar" como un marcador real (el texto oscuro queda nítido).
+  // Fondo oscuro: tinte translúcido para que el texto claro siga legible.
+  const light = (o.light ?? regionLuma(r) > 110);
+  c.save();
+  c.beginPath();
+  c.roundRect(r.x, r.y, r.w, r.h, Math.min(r.h * 0.18, 6 * state.scaleFactor));
+  c.fillStyle = o.color;
+  if (light) {
+    c.globalCompositeOperation = 'multiply';
+    c.globalAlpha = 0.85;
+    c.fill();
+  } else {
+    c.clip();
+    c.globalAlpha = 0.5;
+    c.fill();
+    // Recuperar los píxeles claros (el texto) por encima del tinte
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'lighten';
+    c.drawImage(state.img, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+  }
+  c.restore();
+}
+
 function drawRect(c, o) {
   const r = normRect(o);
   const rad = Math.min(o.lw * 1.5, r.w / 2, r.h / 2);
@@ -251,6 +300,7 @@ function drawScene(c) {
   c.drawImage(state.img, 0, 0);
   // Difuminados primero: nunca tapan otras anotaciones
   state.objects.filter((o) => o.type === 'blur').forEach((o) => drawBlur(c, o));
+  state.objects.filter((o) => o.type === 'highlight').forEach((o) => drawHighlight(c, o));
   state.objects.forEach((o) => {
     if (o === (editingText && editingText.obj)) return;
     if (o.type === 'rect') drawRect(c, o);
@@ -268,7 +318,7 @@ function handlesFor(o) {
       { key: 'p2', x: o.x2, y: o.y2 },
     ];
   }
-  if (o.type === 'rect' || o.type === 'blur') {
+  if (o.type === 'rect' || o.type === 'blur' || o.type === 'highlight') {
     const r = normRect(o);
     return [
       { key: 'nw', x: r.x, y: r.y },
@@ -337,12 +387,13 @@ function hitTest(p) {
     ...state.objects.filter((o) => o.type === 'text').reverse(),
     ...state.objects.filter((o) => o.type === 'arrow').reverse(),
     ...state.objects.filter((o) => o.type === 'rect').reverse(),
+    ...state.objects.filter((o) => o.type === 'highlight').reverse(),
     ...state.objects.filter((o) => o.type === 'blur').reverse(),
   ];
   for (const o of order) {
     if (o.type === 'marker' && Math.hypot(p.x - o.x, p.y - o.y) <= o.r + tol) return o;
     if (o.type === 'arrow' && distToSegment(p, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }) <= o.lw + tol) return o;
-    if (o.type === 'text' || o.type === 'blur') {
+    if (o.type === 'text' || o.type === 'blur' || o.type === 'highlight') {
       const b = bounds(o);
       if (p.x >= b.x - tol && p.x <= b.x + b.w + tol && p.y >= b.y - tol && p.y <= b.y + b.h + tol) return o;
     }
@@ -366,6 +417,7 @@ function hitHandle(p) {
 
 function select(id) {
   state.selectedId = id;
+  showActiveSwatch();
   updateButtons();
   stepsEl.querySelectorAll('.step').forEach((li) => li.classList.toggle('selected', li.dataset.id === String(id)));
   render();
@@ -385,6 +437,8 @@ function newObject(type, p) {
       return { ...base, x1: p.x, y1: p.y, x2: p.x, y2: p.y, lw: Math.max(2, Math.round(4 * u)) };
     case 'rect':
       return { ...base, x: p.x, y: p.y, w: 0, h: 0, lw: Math.max(2, Math.round(3.5 * u)) };
+    case 'highlight':
+      return { ...base, color: state.hlColor, x: p.x, y: p.y, w: 0, h: 0 };
     case 'blur':
       return { ...base, x: p.x, y: p.y, w: 0, h: 0 };
     case 'text':
@@ -407,7 +461,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (h) {
     const o = selected();
     let anchor = null;
-    if (o.type === 'rect' || o.type === 'blur') {
+    if (o.type === 'rect' || o.type === 'blur' || o.type === 'highlight') {
       const r = normRect(o);
       anchor = {
         x: h.key.includes('w') ? r.x + r.w : r.x,
@@ -532,6 +586,7 @@ window.addEventListener('mouseup', () => {
       return;
     }
     if (obj.type !== 'arrow') Object.assign(obj, normRect(obj));
+    if (obj.type === 'highlight') obj.light = regionLuma(obj) > 110;
     state.undo.push(before);
     state.redo = [];
     updateButtons();
@@ -729,6 +784,7 @@ function setTool(tool) {
   stage.dataset.tool = tool;
   canvas.style.cursor = '';
   document.querySelectorAll('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+  showActiveSwatch();
 }
 
 document.querySelectorAll('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
@@ -743,10 +799,26 @@ COLORS.forEach((c) => {
   swatchesEl.append(b);
 });
 
-function setColor(c) {
-  state.color = c;
-  localStorage.setItem('color', c);
+/** El resaltador tiene su propio color (amarillo por defecto). */
+function editingHighlight() {
+  const o = selected();
+  return o ? o.type === 'highlight' : state.tool === 'highlight';
+}
+
+function showActiveSwatch() {
+  const c = editingHighlight() ? state.hlColor : state.color;
   swatchesEl.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('active', s.title === c));
+}
+
+function setColor(c) {
+  if (editingHighlight()) {
+    state.hlColor = c;
+    localStorage.setItem('hlColor', c);
+  } else {
+    state.color = c;
+    localStorage.setItem('color', c);
+  }
+  showActiveSwatch();
   const o = selected();
   if (o && o.type !== 'blur' && o.color !== c) {
     pushHistory();
@@ -1008,7 +1080,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     select(null);
   } else if (!e.ctrlKey && !e.altKey) {
-    const map = { v: 'select', n: 'marker', a: 'arrow', r: 'rect', t: 'text', b: 'blur' };
+    const map = { v: 'select', n: 'marker', a: 'arrow', r: 'rect', h: 'highlight', t: 'text', b: 'blur' };
     if (map[k]) setTool(map[k]);
   }
 });
@@ -1024,6 +1096,7 @@ window.addEventListener('keydown', (e) => {
   const savedSize = Number(localStorage.getItem('size'));
   if (savedSize >= 1 && savedSize <= 5) state.size = savedSize;
   sizeEl.value = String(state.size);
+  state.hlColor = localStorage.getItem('hlColor') || state.hlColor;
   setColor(localStorage.getItem('color') || COLORS[0]);
   setTool('marker');
 
@@ -1032,6 +1105,17 @@ window.addEventListener('keydown', (e) => {
     state.img = img;
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
+    // Mapa de luminancia de la imagen original (lo usa el resaltador)
+    const tmp = document.createElement('canvas');
+    tmp.width = img.naturalWidth;
+    tmp.height = img.naturalHeight;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+    tctx.drawImage(img, 0, 0);
+    const px = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+    state.lum = new Uint8Array(tmp.width * tmp.height);
+    for (let i = 0, j = 0; j < state.lum.length; i += 4, j++) {
+      state.lum[j] = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000;
+    }
     document.title = `Editor de captura · ${img.naturalWidth} × ${img.naturalHeight}`;
     renderSteps();
     updateButtons();

@@ -132,58 +132,74 @@ function openEditor(image, scaleFactor = 1) {
 }
 
 /**
- * Muestra una superposición a pantalla completa sobre `display` con la imagen
- * congelada, para que el usuario arrastre un rectángulo.
- * Devuelve { x, y, width, height } en DIP relativos a la pantalla, o null.
+ * Muestra una superposición en CADA pantalla con su imagen congelada, para que
+ * el usuario arrastre un rectángulo en el monitor que quiera.
+ * `targets` = [{ display, shot }]. Devuelve { display, shot, rect } o null,
+ * con `rect` en DIP relativos a esa pantalla.
  */
-function selectRegion(display, image, kind) {
+function selectRegion(targets, kind) {
   return new Promise((resolve) => {
-    const { x, y, width, height } = display.bounds;
-    const overlay = new BrowserWindow({
-      x,
-      y,
-      width,
-      height,
-      frame: false,
-      transparent: false,
-      resizable: false,
-      movable: false,
-      skipTaskbar: true,
-      alwaysOnTop: true,
-      fullscreenable: false,
-      enableLargerThanScreen: true,
-      hasShadow: false,
-      show: false,
-      backgroundColor: '#000000',
-      webPreferences: baseWebPreferences(),
-    });
-    overlay.setAlwaysOnTop(true, 'screen-saver');
-    initPayloads.set(overlay.webContents.id, { dataUrl: image.toDataURL(), kind });
-    const wcId = overlay.webContents.id;
-
+    const overlays = new Map(); // webContents.id -> { win, target }
     let settled = false;
-    const finish = (rect) => {
+
+    const finish = (result) => {
       if (settled) return;
       settled = true;
       ipcMain.removeListener('overlay:done', onDone);
-      initPayloads.delete(wcId);
-      if (!overlay.isDestroyed()) overlay.destroy();
-      resolve(rect);
+      for (const [wcId, { win }] of overlays) {
+        initPayloads.delete(wcId);
+        if (!win.isDestroyed()) win.destroy();
+      }
+      resolve(result);
     };
     const onDone = (event, rect) => {
-      if (event.sender.id !== wcId) return;
-      finish(rect);
+      const entry = overlays.get(event.sender.id);
+      if (!entry) return;
+      finish(rect ? { ...entry.target, rect } : null);
     };
     ipcMain.on('overlay:done', onDone);
-    overlay.on('closed', () => finish(null));
 
-    overlay.loadFile(path.join(RENDERER, 'overlay.html'));
-    overlay.once('ready-to-show', () => {
-      overlay.setBounds(display.bounds);
-      overlay.show();
-      overlay.focus();
-    });
+    const cursorId = cursorDisplay().id;
+    for (const target of targets) {
+      const { display, shot } = target;
+      const win = new BrowserWindow({
+        ...display.bounds,
+        frame: false,
+        transparent: false,
+        resizable: false,
+        movable: false,
+        skipTaskbar: true,
+        alwaysOnTop: true,
+        fullscreenable: false,
+        enableLargerThanScreen: true,
+        hasShadow: false,
+        show: false,
+        backgroundColor: '#000000',
+        webPreferences: baseWebPreferences(),
+      });
+      win.setAlwaysOnTop(true, 'screen-saver');
+      const wcId = win.webContents.id;
+      overlays.set(wcId, { win, target });
+      initPayloads.set(wcId, { dataUrl: shot.toDataURL(), kind });
+      win.on('closed', () => finish(null));
+      win.loadFile(path.join(RENDERER, 'overlay.html'));
+      win.once('ready-to-show', () => {
+        win.setBounds(display.bounds);
+        win.show();
+        // Corregir tamaño en monitores con distinta escala
+        win.setBounds(display.bounds);
+        if (display.id === cursorId) win.focus();
+      });
+    }
   });
+}
+
+async function grabAllDisplays() {
+  const targets = [];
+  for (const display of screen.getAllDisplays()) {
+    targets.push({ display, shot: await grabDisplay(display) });
+  }
+  return targets;
 }
 
 // ---------------------------------------------------------------------------
@@ -199,21 +215,21 @@ async function startCapture({ kind = 'image', mode = 'region', delay = 0 }) {
 
     if (kind === 'image') {
       if (delay > 0) await sleep(delay * 1000);
-      const display = cursorDisplay();
-      const shot = await grabDisplay(display);
-      const scale = display.scaleFactor || 1;
 
       if (mode === 'full') {
-        openEditor(shot, scale);
+        const display = cursorDisplay();
+        openEditor(await grabDisplay(display), display.scaleFactor || 1);
         showHome(false);
         return;
       }
 
-      const rect = await selectRegion(display, shot, 'image');
-      if (!rect) {
+      const sel = await selectRegion(await grabAllDisplays(), 'image');
+      if (!sel) {
         showHome();
         return;
       }
+      const { display, shot, rect } = sel;
+      const scale = display.scaleFactor || 1;
       const size = shot.getSize();
       const crop = clampRect(
         {
@@ -231,18 +247,18 @@ async function startCapture({ kind = 'image', mode = 'region', delay = 0 }) {
     }
 
     // ---- Video ----
-    const display = cursorDisplay();
-    let region = { x: 0, y: 0, width: display.bounds.width, height: display.bounds.height };
-    if (mode === 'region') {
-      const shot = await grabDisplay(display);
-      const rect = await selectRegion(display, shot, 'video');
-      if (!rect) {
-        showHome();
-        return;
-      }
-      region = rect;
+    if (mode === 'full') {
+      const display = cursorDisplay();
+      const b = display.bounds;
+      startRecording(display, { x: 0, y: 0, width: b.width, height: b.height }, true, delay);
+      return;
     }
-    startRecording(display, region, mode === 'full', delay);
+    const sel = await selectRegion(await grabAllDisplays(), 'video');
+    if (!sel) {
+      showHome();
+      return;
+    }
+    startRecording(sel.display, sel.rect, false, delay);
   } catch (err) {
     console.error(err);
     dialog.showErrorBox('Error de captura', String(err && err.message ? err.message : err));

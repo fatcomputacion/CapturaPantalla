@@ -5,7 +5,7 @@ Aplicación de escritorio para Windows, al estilo de **Recortes**, pensada para 
 - 📷 **Captura de imagen**: de un recorte (arrastrando con el mouse) o de la pantalla completa.
 - 🎥 **Grabación de video sin sonido**: de un recuadro elegido o de toda la pantalla. Se guarda en **MP4** (o WebM si el equipo no soporta MP4).
 - 🔢 **Numeración de pasos**: cada clic coloca el 1, el 2, el 3… y en el panel lateral escribís qué es cada paso. Los pasos se pueden reordenar y la numeración se actualiza sola.
-- ➡️ **Flechas**, ▭ **recuadros de resaltado** y **texto libre** sobre la imagen.
+- ➡️ **Flechas**, ▭ **recuadros**, 🖍️ **resaltador** de texto y **texto libre** sobre la imagen.
 - 🔒 **Difuminado (pixelado)** de datos privados.
 - 💾 **Exportación a PNG con leyenda**: la imagen anotada con un título opcional y, debajo, la lista de pasos con sus explicaciones. También se puede **copiar al portapapeles** para pegar en Word, correo, etc.
 
@@ -34,7 +34,7 @@ El instalador crea un acceso directo en el **escritorio** y en el **menú Inicio
 ## Cómo se usa
 
 1. En la ventana principal elegí **Recorte**, **Pantalla completa**, **Grabar recuadro** o **Grabar pantalla**. Con **Retraso** podés esperar unos segundos (útil para abrir un menú antes de capturar).
-2. Para recortes y grabaciones de recuadro, arrastrá sobre la pantalla para elegir el área. `Esc` o clic derecho cancelan.
+2. Para recortes y grabaciones de recuadro, arrastrá sobre la pantalla para elegir el área, en cualquiera de los monitores. `Esc` o clic derecho cancelan.
 3. **Imagen** → se abre el editor:
 
    | Herramienta | Tecla | Uso |
@@ -43,6 +43,7 @@ El instalador crea un acceso directo en el **escritorio** y en el **menú Inicio
    | Número | `N` | Clic para agregar el siguiente paso (1, 2, 3…) |
    | Flecha | `A` | Arrastrar desde el origen hasta la punta |
    | Recuadro | `R` | Arrastrar para resaltar una zona |
+   | Resaltador | `H` | Arrastrar sobre un texto para pintarle un fondo de color (amarillo por defecto, se elige en la paleta) |
    | Texto | `T` | Clic y escribir (`Enter` confirma, `Shift+Enter` nueva línea) |
    | Difuminar | `B` | Arrastrar sobre los datos a ocultar |
 
