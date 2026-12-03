@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>Seleccionar área</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        cursor: crosshair;
+        user-select: none;
+        font: 13px 'Segoe UI', system-ui, sans-serif;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: block;
+      }
+      #hint {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(13, 15, 19, 0.88);
+        color: #e8eaef;
+        border: 1px solid #313642;
+        padding: 8px 16px;
+        border-radius: 999px;
+        pointer-events: none;
+        transition: opacity 0.15s;
+      }
+      #hint b {
+        color: #ff5a36;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="hint">Arrastrá para seleccionar · <b>Esc</b> para cancelar</div>
+    <script src="overlay.js"></script>
+  </body>
+</html>

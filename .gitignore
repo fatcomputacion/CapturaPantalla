@@ -1,0 +1,41 @@
+# Dependencias y compilados
+node_modules/
+dist/
+out/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Secretos y configuración local (nunca subir)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+electron-builder.env
+.npmrc
+
+# Capturas / grabaciones de prueba
+capturas/
+grabaciones/
+*.png
+*.jpg
+*.mp4
+*.webm
+!docs/**/*.png
+
+# Herramientas locales
+.claude/
+.impeccable/
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store

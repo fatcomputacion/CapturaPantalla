@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    />
+    <title>Editor de captura</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="editor.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="group tools" role="toolbar" aria-label="Herramientas">
+        <button class="tool" data-tool="select" title="Seleccionar y mover (V)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3l13 8-6 1.5L9 19z" /></svg>
+          <span>Mover</span>
+        </button>
+        <button class="tool" data-tool="marker" title="Numerar pasos: clic en la imagen (N)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" /><text x="12" y="16.3" text-anchor="middle" font-size="12" font-weight="700" fill="#15171c" font-family="Segoe UI, sans-serif">1</text></svg>
+          <span>Número</span>
+        </button>
+        <button class="tool" data-tool="arrow" title="Flecha: arrastrar (A)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M10 5h9v9" /></svg>
+          <span>Flecha</span>
+        </button>
+        <button class="tool" data-tool="rect" title="Rectángulo de resaltado: arrastrar (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="2" /></svg>
+          <span>Recuadro</span>
+        </button>
+        <button class="tool" data-tool="text" title="Texto libre: clic en la imagen (T)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg>
+          <span>Texto</span>
+        </button>
+        <button class="tool" data-tool="blur" title="Difuminar datos privados: arrastrar (B)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="5" height="5" opacity=".9" /><rect x="9.5" y="4" width="5" height="5" opacity=".45" /><rect x="15" y="4" width="5" height="5" opacity=".75" /><rect x="4" y="9.5" width="5" height="5" opacity=".4" /><rect x="9.5" y="9.5" width="5" height="5" opacity=".85" /><rect x="15" y="9.5" width="5" height="5" opacity=".35" /><rect x="4" y="15" width="5" height="5" opacity=".7" /><rect x="9.5" y="15" width="5" height="5" opacity=".3" /><rect x="15" y="15" width="5" height="5" opacity=".9" /></svg>
+          <span>Difuminar</span>
+        </button>
+      </div>
+
+      <div class="group" aria-label="Color">
+        <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="group size" title="Tamaño de números, líneas y texto">
+        <label for="size">Tamaño</label>
+        <input type="range" id="size" min="1" max="5" step="1" value="2" />
+      </div>
+
+      <div class="group">
+        <button class="icon" id="undo" title="Deshacer (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+        </button>
+        <button class="icon" id="redo" title="Rehacer (Ctrl+Y)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" /></svg>
+        </button>
+        <button class="icon" id="delete" title="Eliminar seleccionado (Supr)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+        </button>
+      </div>
+
+      <div class="group zoom">
+        <button class="icon text" id="zoomFit" title="Ajustar a la ventana">Ajustar</button>
+        <button class="icon text" id="zoom100" title="Tamaño real (1:1)">1:1</button>
+        <span id="zoomLabel"></span>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="group">
+        <button class="btn" id="copy" title="Copiar imagen con leyenda al portapapeles (Ctrl+Shift+C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+          Copiar
+        </button>
+        <button class="btn primary" id="save" title="Guardar PNG con leyenda (Ctrl+S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+          Guardar PNG
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="stage" id="stage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="canvas"></canvas>
+          <textarea id="textInput" class="text-input" spellcheck="false" hidden></textarea>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <label class="field">
+          <span>Título (opcional)</span>
+          <input type="text" id="title" placeholder="Ej.: Cómo dar de alta un cliente" />
+        </label>
+
+        <div class="steps-head">
+          <h2>Pasos</h2>
+          <label class="check"><input type="checkbox" id="legend" checked /> Incluir leyenda al exportar</label>
+        </div>
+
+        <ol class="steps" id="steps"></ol>
+        <p class="empty" id="empty">
+          Elegí <b>Número</b> (N) y hacé clic sobre la imagen para marcar el paso 1, 2, 3… Después escribí acá qué es cada uno.
+        </p>
+      </aside>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="editor.js"></script>
+  </body>
+</html>

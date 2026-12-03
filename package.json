@@ -1,0 +1,45 @@
+{
+  "name": "captura-pantalla",
+  "productName": "CapturaPantalla",
+  "version": "1.0.0",
+  "description": "Captura de regiones de pantalla (imagen y video sin sonido) con editor para numerar pasos, anotar y difuminar datos privados.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "keywords": [
+    "captura",
+    "screenshot",
+    "recortes",
+    "anotaciones",
+    "procedimientos"
+  ],
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.capturapantalla.app",
+    "productName": "CapturaPantalla",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

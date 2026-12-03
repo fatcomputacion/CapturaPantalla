@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:"
+    />
+    <title>Grabando…</title>
+    <link rel="stylesheet" href="common.css" />
+    <style>
+      html,
+      body {
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+      }
+      .bar {
+        position: absolute;
+        inset: 4px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px 0 12px;
+        background: rgba(21, 23, 28, 0.96);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        -webkit-app-region: drag;
+      }
+      .rec {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #666;
+        flex: none;
+      }
+      .bar.live .rec {
+        background: #ff3b30;
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      #status {
+        flex: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .bar button {
+        -webkit-app-region: no-drag;
+        border: none;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      #stop {
+        background: var(--accent);
+        color: #fff;
+      }
+      #stop:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #cancel {
+        background: transparent;
+        color: var(--muted);
+      }
+      #cancel:hover {
+        color: var(--text);
+      }
+      video,
+      canvas {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar" id="bar">
+      <span class="rec"></span>
+      <span id="status">Preparando…</span>
+      <button id="cancel" title="Descartar la grabación">Cancelar</button>
+      <button id="stop" disabled>Detener</button>
+    </div>
+    <video id="video" muted playsinline></video>
+    <canvas id="canvas"></canvas>
+    <script src="recorder.js"></script>
+  </body>
+</html>
