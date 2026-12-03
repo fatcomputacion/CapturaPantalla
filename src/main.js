@@ -19,6 +19,19 @@ const RENDERER = path.join(__dirname, 'renderer');
 const PRELOAD = path.join(__dirname, 'preload.js');
 const ICON = path.join(__dirname, 'assets', 'icon.png');
 
+// Extensiones locales opcionales (src/local y src/renderer/local, fuera del repositorio)
+const LOCAL_DIR = path.join(__dirname, 'local');
+const hasLocalEditorExt = fs.existsSync(path.join(RENDERER, 'local', 'editor-ext.js'));
+function loadLocalMainExt() {
+  const file = path.join(LOCAL_DIR, 'main-ext.js');
+  if (!fs.existsSync(file)) return;
+  try {
+    require(file)({ ipcMain, app });
+  } catch (err) {
+    console.error('Extensión local:', err);
+  }
+}
+
 let homeWin = null;
 let busy = false; // evita lanzar dos capturas a la vez
 
@@ -120,6 +133,7 @@ function openEditor(image, scaleFactor = 1) {
   initPayloads.set(win.webContents.id, {
     dataUrl: image.toDataURL(),
     scaleFactor,
+    localExt: hasLocalEditorExt,
   });
   const wcId = win.webContents.id;
   win.on('closed', () => initPayloads.delete(wcId));
@@ -456,6 +470,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    loadLocalMainExt();
+
     // getDisplayMedia() en el grabador: entrega la pantalla elegida, sin audio
     session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
       try {

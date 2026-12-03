@@ -21,4 +21,10 @@ contextBridge.exposeInMainWorld('api', {
   // Grabador
   saveVideo: (buffer, ext) => ipcRenderer.invoke('video:save', { buffer, ext }),
   closeRecorder: () => ipcRenderer.send('recorder:close'),
+
+  // Extensiones locales opcionales: solo canales con prefijo "local:"
+  localInvoke: (channel, ...args) =>
+    typeof channel === 'string' && channel.startsWith('local:')
+      ? ipcRenderer.invoke(channel, ...args)
+      : Promise.reject(new Error('Canal no permitido')),
 });

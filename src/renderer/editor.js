@@ -1093,6 +1093,11 @@ window.addEventListener('keydown', (e) => {
   const init = await window.api.getInit();
   if (!init) return;
   state.scaleFactor = init.scaleFactor || 1;
+  if (init.localExt) {
+    const ext = document.createElement('script');
+    ext.src = 'local/editor-ext.js';
+    document.body.append(ext);
+  }
   const savedSize = Number(localStorage.getItem('size'));
   if (savedSize >= 1 && savedSize <= 5) state.size = savedSize;
   sizeEl.value = String(state.size);
