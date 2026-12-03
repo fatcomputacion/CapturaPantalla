@@ -17,6 +17,7 @@ const fs = require('fs');
 
 const RENDERER = path.join(__dirname, 'renderer');
 const PRELOAD = path.join(__dirname, 'preload.js');
+const ICON = path.join(__dirname, 'assets', 'icon.png');
 
 let homeWin = null;
 let busy = false; // evita lanzar dos capturas a la vez
@@ -88,6 +89,7 @@ function createHome() {
     resizable: false,
     maximizable: false,
     title: 'CapturaPantalla',
+    icon: ICON,
     backgroundColor: '#15171c',
     autoHideMenuBar: true,
     show: false,
@@ -108,6 +110,7 @@ function openEditor(image, scaleFactor = 1) {
     minWidth: 900,
     minHeight: 600,
     title: 'Editor de captura',
+    icon: ICON,
     backgroundColor: '#15171c',
     autoHideMenuBar: true,
     show: false,

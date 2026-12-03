@@ -29,6 +29,8 @@ grabaciones/
 *.mp4
 *.webm
 !docs/**/*.png
+!build/icon.png
+!src/assets/*.png
 
 # Herramientas locales
 .claude/

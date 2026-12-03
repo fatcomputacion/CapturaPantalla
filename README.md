@@ -29,6 +29,8 @@ npm run dist
 
 Los archivos quedan en la carpeta `dist/` (instalador NSIS y versión portable).
 
+El instalador crea un acceso directo en el **escritorio** y en el **menú Inicio**, y se instala para el usuario actual (no requiere permisos de administrador). Se desinstala desde *Configuración → Aplicaciones*.
+
 ## Cómo se usa
 
 1. En la ventana principal elegí **Recorte**, **Pantalla completa**, **Grabar recuadro** o **Grabar pantalla**. Con **Retraso** podés esperar unos segundos (útil para abrir un menú antes de capturar).
